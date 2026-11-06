@@ -69,12 +69,25 @@ class SecurityIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void createUser_withoutToken_isAllowed() {
-        ResponseEntity<UserDto> response = anonymous.post().uri(USERS)
+    void createUser_withoutToken_returns401() {
+        ResponseEntity<ApiError> response = anonymous.post().uri(USERS)
                 .body(userRequest("ivan@mail.com"))
-                .retrieve().toEntity(UserDto.class);
+                .retrieve().toEntity(ApiError.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(userRepository.count()).isZero();
+    }
+
+    @Test
+    void createUser_withUserToken_returns403() {
+        Long userId = createUser("ivan@mail.com");
+
+        ResponseEntity<ApiError> response = clientWithToken(userToken(userId)).post().uri(USERS)
+                .body(userRequest("petr@mail.com"))
+                .retrieve().toEntity(ApiError.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(userRepository.count()).isEqualTo(1);
     }
 
     @Test
@@ -171,7 +184,7 @@ class SecurityIntegrationTest extends AbstractIntegrationTest {
     }
 
     private Long createUser(String email) {
-        ResponseEntity<UserDto> response = anonymous.post().uri(USERS)
+        ResponseEntity<UserDto> response = rest.post().uri(USERS)
                 .body(userRequest(email))
                 .retrieve().toEntity(UserDto.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
