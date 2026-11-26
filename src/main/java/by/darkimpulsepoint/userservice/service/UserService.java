@@ -47,6 +47,13 @@ public class UserService {
         return userMapper.toDto(findUser(id));
     }
 
+    @Transactional(readOnly = true)
+    public UserDto getByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .map(userMapper::toDto)
+                .orElseThrow(() -> new ResourceNotFoundException("User with email " + email + " not found"));
+    }
+
     @Cacheable(cacheNames = USER_WITH_CARDS, key = "#id")
     @Transactional(readOnly = true)
     public UserWithCardsDto getByIdWithCards(Long id) {

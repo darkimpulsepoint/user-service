@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PostAuthorize;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -52,6 +53,13 @@ public class UserController {
     @GetMapping("/me/with-cards")
     public ResponseEntity<UserWithCardsDto> getCurrentWithCards() {
         return ResponseEntity.ok(userService.getByIdWithCards(SecurityUtils.getCurrentUserId()));
+    }
+
+    // the owner is known only after the lookup, so the check runs on the result
+    @PostAuthorize("hasRole('ADMIN') or @access.isOwner(returnObject.body.id())")
+    @GetMapping("/by-email")
+    public ResponseEntity<UserDto> getByEmail(@RequestParam("email") String email) {
+        return ResponseEntity.ok(userService.getByEmail(email));
     }
 
     @PreAuthorize("hasRole('ADMIN') or @access.isOwner(#id)")
