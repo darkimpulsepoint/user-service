@@ -133,6 +133,22 @@ class SecurityIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void user_canFindOnlyHimselfByEmail() {
+        Long ownerId = createUser("ivan@mail.com");
+        createUser("petr@mail.com");
+        RestClient user = clientWithToken(userToken(ownerId));
+
+        ResponseEntity<UserDto> own = user.get().uri(USERS + "/by-email?email={email}", "ivan@mail.com")
+                .retrieve().toEntity(UserDto.class);
+        ResponseEntity<ApiError> foreign = user.get().uri(USERS + "/by-email?email={email}", "petr@mail.com")
+                .retrieve().toEntity(ApiError.class);
+
+        assertThat(own.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(own.getBody().id()).isEqualTo(ownerId);
+        assertThat(foreign.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
     void user_cannotCallAdminEndpoints() {
         Long userId = createUser("ivan@mail.com");
         RestClient user = clientWithToken(userToken(userId));

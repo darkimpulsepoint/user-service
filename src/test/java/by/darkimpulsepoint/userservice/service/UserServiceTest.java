@@ -105,6 +105,25 @@ class UserServiceTest {
     }
 
     @Test
+    void getByEmail_whenUserExists_returnsDto() {
+        User user = user(USER_ID);
+        UserDto dto = userDto(USER_ID);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(userMapper.toDto(user)).thenReturn(dto);
+
+        assertThat(userService.getByEmail(EMAIL)).isEqualTo(dto);
+    }
+
+    @Test
+    void getByEmail_whenUserMissing_throwsResourceNotFoundException() {
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.getByEmail(EMAIL))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining(EMAIL);
+    }
+
+    @Test
     void getByIdWithCards_whenUserExists_returnsUserWithAllCards() {
         User user = user(USER_ID);
         PaymentCard first = new PaymentCard();
