@@ -100,6 +100,26 @@ class UserControllerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void getUserByEmail_returns200() {
+        UserDto created = createUser("Ivan", "Petrov", "ivan@mail.com").getBody();
+
+        ResponseEntity<UserDto> response = rest.get().uri(USERS + "/by-email?email={email}", "ivan@mail.com")
+                .retrieve().toEntity(UserDto.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().id()).isEqualTo(created.id());
+    }
+
+    @Test
+    void getUserByEmail_whenMissing_returns404() {
+        ResponseEntity<ApiError> response = rest.get().uri(USERS + "/by-email?email={email}", "ghost@mail.com")
+                .retrieve().toEntity(ApiError.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody().message()).contains("ghost@mail.com");
+    }
+
+    @Test
     void getUser_whenMissing_returns404() {
         ResponseEntity<ApiError> response = rest.get().uri(USERS + "/{id}", 999_999)
                 .retrieve().toEntity(ApiError.class);
